@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import random
+import time
 
 from groq import (
     APIConnectionError,
@@ -12,6 +13,8 @@ from groq import (
     NotFoundError,
     RateLimitError,
 )
+
+from app.core.tracing import get_stats
 
 logger = logging.getLogger("agent")
 
@@ -65,6 +68,7 @@ class ModelSession:
         self.malformed = 0
 
     def _switch(self):
+        get_stats().model_switches += 1
         self.idx += 1
         self.malformed = 0
 
@@ -141,7 +145,19 @@ async def run_agent(
             })
 
         active_tools = final_only if restricted else tools
+
+        call_started = time.perf_counter()
         response = await session.complete(messages, active_tools)
+        usage = getattr(response, "usage", None)
+        tokens_in = getattr(usage, "prompt_tokens", 0) or 0
+        tokens_out = getattr(usage, "completion_tokens", 0) or 0
+        model_name = getattr(response, "model", None) or "unknown"
+        get_stats().record_llm(model_name, tokens_in, tokens_out)
+        logger.info(
+            f"LLM call: {time.perf_counter() - call_started:.1f}s, "
+            f"tokens in={tokens_in} out={tokens_out}, model={model_name}"
+        )
+
         choice = response.choices[0].message
 
         if choice.tool_calls:
@@ -178,6 +194,7 @@ async def run_agent(
                         result = f"Your submission was rejected: {str(e)[:600]}. Fix the problem and call {final_tool} again."
                 elif call_key in seen_calls:
                     duplicate_streak += 1
+                    get_stats().duplicates_blocked += 1
                     logger.warning(f"Duplicate call blocked: {fn_name}({fn_args})")
                     result = "You already made this exact call. Use the earlier result instead of repeating it."
                 elif fn_name not in tool_functions:
@@ -185,8 +202,11 @@ async def run_agent(
                 else:
                     duplicate_streak = 0
                     seen_calls.add(call_key)
+                    get_stats().record_tool(fn_name)
+                    tool_started = time.perf_counter()
                     try:
                         result = await tool_functions[fn_name](**fn_args)
+                        logger.info(f"Tool {fn_name} took {time.perf_counter() - tool_started:.1f}s")
                     except Exception as e:
                         logger.error(f"Tool {fn_name} failed: {e}")
                         result = f"Error running {fn_name}: {e}"

@@ -1,6 +1,7 @@
 import re
 from app.models.review import Review
 import logging
+from app.core.tracing import get_stats
 
 SEVERITY_ORDER = {"blocking": 0, "warning": 1, "suggestion": 2, "nit": 3}
 MAX_COMMENTS = 15
@@ -76,6 +77,7 @@ def verify_outside_lines(review: Review, evidence) -> Review:
     for c in review.comments:
         if not c.in_diff and c.line is not None and not evidence.shows(c.file, c.line):
             logger.warning(f"Dropped unverified line number {c.file}:{c.line}")
+            get_stats().lines_dropped += 1
             c = c.model_copy(update={"line": None})
         fixed.append(c)
     return review.model_copy(update={"comments": fixed})

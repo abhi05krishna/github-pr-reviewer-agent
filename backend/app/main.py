@@ -1,24 +1,29 @@
 from dotenv import load_dotenv
-import logging 
-from pathlib import Path
 
+# Must run before any import that reads environment variables.
 load_dotenv()
 
-LOG_FILE = Path(__file__).resolve().parent.parent / "agent.log"   # backend/agent.log
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
-    handlers=[
-        logging.StreamHandler(),                       # keeps printing in the terminal
-        logging.FileHandler(LOG_FILE, encoding="utf-8"),
-    ],
+import logging
+import os
+
+from app.core.tracing import configure_logging
+
+configure_logging()
+logging.getLogger("startup").info(
+    "Settings: post_mode=%s, allowed_repos=%s, models=%s",
+    os.environ.get("REVIEW_POST_MODE", "dry_run"),
+    os.environ.get("REVIEW_ALLOWED_REPOS", "(none)"),
+    os.environ.get("LLM_MODELS", "(default chain)"),
 )
-
-
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.webhooks import router as webhook_router
+
+
+
+
+
 
 
 app = FastAPI(title="PR Review Agent API")
