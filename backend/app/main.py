@@ -16,33 +16,31 @@ logging.getLogger("startup").info(
     os.environ.get("LLM_MODELS", "(default chain)"),
 )
 
+from app.core import store
+
+store.init_db()
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.webhooks import router as webhook_router
-
-
-
-
-
-
+from app.api.reviews import router as reviews_router
 
 app = FastAPI(title="PR Review Agent API")
 
-# CORS: only your dashboard (once built) should be allowed to call this API.
-# Locked down even in dev so the habit is already correct before deployment.
+# CORS: only your dashboard should be allowed to call this API from a browser.
+# Add the deployed dashboard address to ALLOWED_ORIGINS in .env (comma-separated).
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",   # your Next.js dashboard, later
-    ],
+    allow_origins=[o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()],
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
 app.include_router(webhook_router, prefix="/api")
+app.include_router(reviews_router, prefix="/api")
 
 
 @app.get("/health")
 def health():
-    """Simple liveness check — hosting platforms and you will both use this."""
+    """Simple liveness check, for hosting platforms and for you."""
     return {"status": "ok"}
