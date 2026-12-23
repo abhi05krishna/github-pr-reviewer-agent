@@ -24,11 +24,13 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.webhooks import router as webhook_router
 from app.api.reviews import router as reviews_router
+from app.dashboard import mount_dashboard
 
 app = FastAPI(title="PR Review Agent API")
 
-# CORS: only your dashboard should be allowed to call this API from a browser.
-# Add the deployed dashboard address to ALLOWED_ORIGINS in .env (comma-separated).
+# CORS: only your own pages should be allowed to call this API from a browser.
+# The dashboard is served by this same app, so it needs no CORS entry.
+# Add any other site's address to ALLOWED_ORIGINS in .env (comma-separated).
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()],
@@ -38,6 +40,7 @@ app.add_middleware(
 
 app.include_router(webhook_router, prefix="/api")
 app.include_router(reviews_router, prefix="/api")
+mount_dashboard(app)
 
 
 @app.get("/health")

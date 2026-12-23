@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PR Review Agent</title>
+  <meta name="description" content="An AI agent that reviews GitHub pull requests and checks what each change breaks elsewhere in the codebase.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="dashboard.css">
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#reviews">Skip to the reviews</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <span class="brand">PR Review Agent</span>
+      <nav class="topbar-actions" aria-label="Page actions">
+        <span id="mode" class="mode">Public demo data</span>
+        <button id="admin-toggle" class="link-button" type="button" aria-expanded="false" aria-controls="admin-panel">Admin</button>
+        <a class="link" href="https://github.com/abhi05krishna/github-pr-reviewer-agent" rel="noopener noreferrer">Source code</a>
+      </nav>
+    </div>
+  </header>
+
+  <div id="admin-panel" class="admin" hidden>
+    <div class="wrap admin-inner">
+      <label for="token">Dashboard token</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false">
+      <button id="unlock" class="primary" type="button">Unlock private data</button>
+      <button id="lock" class="link-button" type="button" hidden>Lock</button>
+      <p id="admin-message" class="admin-message" role="status"></p>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section class="intro">
+      <h1>Reviews of real pull requests</h1>
+      <p class="lead">An AI agent that reads each pull request, looks through the rest of the codebase for what the change breaks, and leaves advice for the author. It never approves or blocks a merge.</p>
+    </section>
+
+    <section class="stats" aria-labelledby="stats-title">
+      <h2 id="stats-title" class="sr-only">Summary numbers</h2>
+      <dl>
+        <div class="stat"><dt>Reviews</dt><dd id="stat-total">—</dd></div>
+        <div class="stat"><dt>Average review time</dt><dd id="stat-time">—</dd></div>
+        <div class="stat"><dt>Average tokens per review</dt><dd id="stat-tokens">—</dd></div>
+        <div class="stat"><dt>Pull requests with planted instructions</dt><dd id="stat-flagged">—</dd></div>
+      </dl>
+      <div id="verdict-bar" class="verdict-bar" role="img" aria-label="Verdict mix" hidden></div>
+      <ul id="verdict-legend" class="verdict-legend"></ul>
+    </section>
+
+    <div id="banner" class="banner" role="status" hidden></div>
+
+    <div class="layout">
+      <section id="reviews" class="list" aria-labelledby="list-title">
+        <div class="list-head">
+          <h2 id="list-title">Recent reviews</h2>
+          <span id="updated" class="muted small" aria-live="polite"></span>
+        </div>
+        <table>
+          <caption class="sr-only">Recent reviews, newest first</caption>
+          <thead>
+            <tr>
+              <th scope="col">Pull request</th>
+              <th scope="col">Result</th>
+              <th scope="col">Findings</th>
+              <th scope="col">Time</th>
+              <th scope="col">Reviewed</th>
+            </tr>
+          </thead>
+          <tbody id="reviews-body"></tbody>
+        </table>
+        <p id="empty" class="empty" hidden>No reviews yet. Open a pull request on the sandbox repository and the first review will appear here.</p>
+      </section>
+
+      <aside id="detail" class="detail" aria-label="Selected review" aria-live="polite"></aside>
+    </div>
+
+    <section class="try" aria-labelledby="try-title">
+      <h2 id="try-title">Try it on your own pull request</h2>
+      <ol>
+        <li>Fork the sandbox repository.</li>
+        <li>Change a file. For example, rename a function that other files call.</li>
+        <li>Open a pull request against the sandbox repository.</li>
+        <li>Wait about 20 seconds. The agent comments on your pull request, and the review appears on this page.</li>
+      </ol>
+      <p id="sandbox-line" class="muted">The sandbox repository link will be added when the agent is deployed.</p>
+      <p class="muted small">Reviews are capped each day to keep this free. If the cap is reached, try again tomorrow.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>Advice only. The agent can be wrong, and a person decides what to merge.</p>
+    </div>
+  </footer>
+</body>
+</html>
